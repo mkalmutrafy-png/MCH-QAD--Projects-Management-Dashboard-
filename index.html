@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة التحكم للمشاريع — مستشفى الولادة والأطفال بحفر الباطن</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap');
+:root{
+  --bg:#F3F4F6; --surface:#FFFFFF; --surface-2:#F8F9FB;
+  --ink:#2A2F3A; --muted:#6B7280; --line:#E3E6EB;
+  --emerald:#119A6C; --emerald-d:#0C7A54; --emerald-bg:#E4F4ED;
+  --purple:#6D5BA6; --purple-d:#574790; --purple-bg:#ECE9F6;
+  --gold:#C49A2E; --gold-bg:#F8F0D9;
+  --grey:#5B6470; --grey-l:#9AA2AE; --grey-bg:#EEF0F3;
+  --red:#C0504D; --red-bg:#F7E4E3;
+  --shadow:0 1px 2px rgba(42,47,58,.05),0 6px 20px rgba(42,47,58,.06);
+  --radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Tajawal',Tahoma,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;padding-bottom:50px}
+.wrap{max-width:1340px;margin:0 auto;padding:0 22px}
+
+/* Header */
+header{background:linear-gradient(120deg,var(--emerald-d) 0%,var(--emerald) 45%,var(--purple) 130%);color:#fff;padding:20px 0 22px;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;left:-50px;top:-60px;width:260px;height:260px;background:radial-gradient(circle,rgba(196,154,46,.30),transparent 70%);border-radius:50%}
+.head-row{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;position:relative;z-index:1}
+.brand-l{display:flex;align-items:center;gap:14px}
+.logo{width:50px;height:50px;border-radius:14px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:1.5rem;border:1px solid rgba(255,255,255,.25)}
+.h-ar{font-size:1.5rem;font-weight:800}
+.h-en{font-size:.8rem;opacity:.82;font-weight:500;letter-spacing:.3px}
+.h-sub{font-size:.9rem;opacity:.92;margin-top:3px}
+.updated{font-size:.76rem;opacity:.9;background:rgba(255,255,255,.14);padding:7px 13px;border-radius:999px;white-space:nowrap}
+
+/* Tabs */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px;position:relative;z-index:1}
+.tab{font-family:inherit;font-size:.9rem;font-weight:700;padding:10px 18px;border-radius:11px 11px 0 0;border:none;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;transition:.15s}
+.tab:hover{background:rgba(255,255,255,.24)}
+.tab.active{background:var(--bg);color:var(--emerald-d)}
+
+section.page{display:none;padding-top:24px}
+section.page.active{display:block}
+
+/* Section titles */
+.sec-title{display:flex;align-items:center;gap:10px;margin:26px 0 14px;font-size:1.12rem;font-weight:800}
+.sec-title::before{content:"";width:5px;height:20px;border-radius:3px;background:var(--gold)}
+.sec-title .count{font-size:.76rem;font-weight:600;color:var(--muted);background:var(--surface);border:1px solid var(--line);padding:2px 9px;border-radius:999px}
+
+/* KPI cards */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 17px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:var(--c,var(--emerald))}
+.kpi .lbl{font-size:.82rem;color:var(--muted);font-weight:600}
+.kpi .val{font-size:2.05rem;font-weight:800;line-height:1.1;margin-top:5px;color:var(--c,var(--ink))}
+.kpi .foot{font-size:.73rem;color:var(--muted);margin-top:3px}
+.kpi.big{grid-column:span 2}
+.ring{--p:0;width:74px;height:74px;border-radius:50%;background:conic-gradient(var(--emerald) calc(var(--p)*1%),var(--grey-bg) 0);display:flex;align-items:center;justify-content:center;flex:none}
+.ring i{width:56px;height:56px;border-radius:50%;background:var(--surface);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.05rem;font-style:normal;color:var(--emerald-d)}
+.kpi.overall{display:flex;align-items:center;gap:16px}
+
+/* Cards/grids */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.card h3{font-size:.96rem;font-weight:700;margin-bottom:4px}
+.card .hint{font-size:.74rem;color:var(--muted);margin-bottom:10px}
+.chart-box{position:relative;height:230px}
+.charts-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.charts-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+/* Alerts */
+.alert-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.alert-card{border-radius:var(--radius);padding:15px 17px;border:1px solid}
+.alert-card.delayed{background:var(--red-bg);border-color:#ECC9C7}
+.alert-card.due{background:var(--gold-bg);border-color:#EAD9A8}
+.alert-card.stale{background:var(--grey-bg);border-color:#D8DCE2}
+.alert-card h4{font-size:.92rem;font-weight:800;display:flex;justify-content:space-between;align-items:center}
+.alert-card .n{font-size:1.5rem;font-weight:800}
+.alert-card.delayed .n{color:var(--red)} .alert-card.due .n{color:var(--gold)} .alert-card.stale .n{color:var(--grey)}
+.alert-item{font-size:.8rem;padding:6px 0;border-bottom:1px dashed rgba(0,0,0,.08);cursor:pointer}
+.alert-item:last-child{border:none}
+.alert-item b{font-weight:700}
+.alert-empty{font-size:.82rem;color:var(--muted);padding:8px 0}
+
+/* Filters */
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.filters select,.filters input{font-family:inherit;font-size:.85rem;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);min-width:140px}
+.filters input{flex:1;min-width:200px}
+.btn-reset{font-family:inherit;font-size:.82rem;padding:9px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--muted);cursor:pointer;font-weight:600}
+
+/* Project table */
+.ptable{width:100%;border-collapse:collapse;background:var(--surface);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);font-size:.84rem}
+.ptable th{background:var(--grey);color:#fff;font-weight:700;padding:11px 10px;text-align:right;white-space:nowrap;font-size:.8rem}
+.ptable td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.ptable tr:hover td{background:var(--surface-2);cursor:pointer}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.miniprog{width:90px;height:7px;background:var(--grey-bg);border-radius:5px;overflow:hidden;display:inline-block;vertical-align:middle;margin-inline-start:6px}
+.miniprog i{display:block;height:100%;border-radius:5px}
+.lvl-badge{font-size:.71rem;font-weight:800;padding:3px 9px;border-radius:7px;white-space:nowrap}
+
+/* Improvement tracking */
+.imp-row{display:grid;grid-template-columns:1.5fr 1fr 1fr 0.8fr;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 15px;margin-bottom:10px;box-shadow:var(--shadow);cursor:pointer}
+.imp-row:hover{border-color:var(--emerald)}
+.imp-name{font-weight:700;font-size:.92rem}
+.imp-meta{font-size:.75rem;color:var(--muted);margin-top:2px}
+.pvap{font-size:.74rem;color:var(--muted);margin-bottom:3px}
+.dualbar{height:9px;background:var(--grey-bg);border-radius:6px;position:relative;overflow:hidden}
+.dualbar .plan{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,#CFd5dd,#CFd5dd 4px,#e3e7ec 4px,#e3e7ec 8px);border-radius:6px}
+.dualbar .act{position:absolute;top:0;bottom:0;border-radius:6px}
+.strat-tag{font-size:.68rem;font-weight:700;color:var(--purple-d);background:var(--purple-bg);padding:3px 8px;border-radius:6px;display:inline-block}
+
+/* Criteria methodology */
+.crit-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.ccard{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:14px;box-shadow:var(--shadow);border-top:3px solid var(--emerald)}
+.ccard:nth-child(7){border-top-color:var(--gold)}
+.ccard h4{font-size:.88rem;font-weight:800;margin-bottom:5px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.ccard h4 .wt{font-size:.66rem;font-weight:700;color:#fff;background:var(--emerald);border-radius:6px;padding:1px 6px}
+.ccard:nth-child(7) h4 .wt{background:var(--gold)}
+.ccard p{font-size:.75rem;color:var(--muted);min-height:46px;line-height:1.45}
+.levels{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.lvbox{border-radius:12px;padding:13px 14px;border:1px solid;color:#fff}
+.lvbox .lt{font-weight:800;font-size:.95rem} .lvbox .ld{font-size:.74rem;opacity:.92}
+
+/* Modal */
+.modal{position:fixed;inset:0;background:rgba(30,34,42,.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:60;backdrop-filter:blur(2px)}
+.modal.open{display:flex}
+.modal-box{background:var(--surface);border-radius:18px;max-width:760px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 24px 70px rgba(0,0,0,.32)}
+.modal-head{background:linear-gradient(120deg,var(--emerald-d),var(--purple));color:#fff;padding:20px 24px;position:sticky;top:0;border-radius:18px 18px 0 0}
+.modal-head .mh-id{font-size:.74rem;opacity:.85}
+.modal-head h2{font-size:1.22rem;font-weight:800;margin-top:2px}
+.modal-head .mh-en{font-size:.8rem;opacity:.8}
+.close-x{position:absolute;left:18px;top:18px;background:rgba(255,255,255,.2);border:none;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:1.1rem}
+.modal-body{padding:22px 24px}
+.mgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px}
+.mstat{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.mstat .ms-l{font-size:.71rem;color:var(--muted)} .mstat .ms-v{font-weight:700;font-size:.9rem;margin-top:2px}
+.mrow{margin-bottom:15px}
+.mrow .mlabel{font-size:.76rem;font-weight:700;color:var(--gold);margin-bottom:3px}
+.mrow .mtext{font-size:.9rem}
+.crit-wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:14px}
+.crit-radar{width:210px;height:200px;flex:none}
+.crit-list{flex:1;min-width:230px}
+.crit-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.82rem;padding:5px 0;border-bottom:1px dashed var(--line)}
+.cbar{display:inline-flex;gap:3px}
+.cbar i{width:22px;height:8px;border-radius:3px;display:inline-block}
+.crit-total{margin-top:10px;font-weight:800;font-size:.92rem}
+
+footer{text-align:center;color:var(--muted);font-size:.78rem;margin-top:34px;line-height:1.8}
+
+@media(max-width:1000px){
+  .kpis{grid-template-columns:repeat(2,1fr)} .kpi.big{grid-column:span 2}
+  .charts-3,.charts-2{grid-template-columns:1fr}
+  .alert-grid{grid-template-columns:1fr}
+  .crit-cards,.levels{grid-template-columns:1fr 1fr}
+  .mgrid{grid-template-columns:1fr 1fr}
+  .imp-row{grid-template-columns:1fr 1fr}
+  .ptable{display:block;overflow-x:auto;white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="head-row">
+      <div class="brand-l">
+        <div class="logo">🏥</div>
+        <div>
+          <div class="h-ar">لوحة التحكم للمشاريع</div>
+          <div class="h-en">Projects Management Dashboard — Maternity &amp; Children Hospital, Hafr Al-Batin</div>
+          <div class="h-sub">إدارة الجودة وسلامة المرضى · مكتب إدارة المشاريع (PMO)</div>
+        </div>
+      </div>
+      <div class="updated">آخر تحديث للوحة: ١٧ يونيو ٢٠٢٦</div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="home">الرئيسية</button>
+      <button class="tab" data-tab="register">سجل المشاريع</button>
+      <button class="tab" data-tab="improve">المتابعة التحسينية</button>
+      <button class="tab" data-tab="criteria">معايير الأولوية</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- ===== HOME ===== -->
+  <section class="page active" id="home">
+    <div class="sec-title">المؤشرات التنفيذية</div>
+    <div class="kpis" id="homeKpis"></div>
+
+    <div class="sec-title">التحليل البصري</div>
+    <div class="charts-3">
+      <div class="card"><h3>توزيع المشاريع حسب الإدارة</h3><div class="hint">By owning department</div><div class="chart-box"><canvas id="cDept"></canvas></div></div>
+      <div class="card"><h3>توزيع المشاريع حسب الحالة</h3><div class="hint">By status</div><div class="chart-box"><canvas id="cStatus"></canvas></div></div>
+      <div class="card"><h3>توزيع المشاريع حسب الأولوية</h3><div class="hint">By priority (4 levels)</div><div class="chart-box"><canvas id="cPrio"></canvas></div></div>
+    </div>
+    <div class="charts-3" style="margin-top:14px">
+      <div class="card" style="grid-column:span 1"><h3>نسبة الإنجاز الشهرية</h3><div class="hint">المخطط مقابل الفعلي — 2026</div><div class="chart-box"><canvas id="cMonthly"></canvas></div></div>
+      <div class="card"><h3>المشاريع المتأخرة</h3><div class="hint">نسبة الإنجاز للمشاريع المتجاوزة موعدها</div><div class="chart-box"><canvas id="cDelayed"></canvas></div></div>
+      <div class="card"><h3>المشاريع ذات المخاطر العالية</h3><div class="hint">High-risk projects</div><div class="chart-box"><canvas id="cRisk"></canvas></div></div>
+    </div>
+
+    <div class="sec-title">التنبيهات التلقائية <span class="count" id="alertTotal"></span></div>
+    <div class="alert-grid">
+      <div class="alert-card delayed"><h4>متأخرة عن الموعد <span class="n" id="nDelayed">0</span></h4><div id="lDelayed"></div></div>
+      <div class="alert-card due"><h4>تنتهي خلال 30 يوماً <span class="n" id="nDue">0</span></h4><div id="lDue"></div></div>
+      <div class="alert-card stale"><h4>لم تُحدّث منذ 14+ يوماً <span class="n" id="nStale">0</span></h4><div id="lStale"></div></div>
+    </div>
+  </section>
+
+  <!-- ===== REGISTER ===== -->
+  <section class="page" id="register">
+    <div class="sec-title">سجل المشاريع المتكامل <span class="count" id="regCount"></span></div>
+    <div class="filters">
+      <input type="text" id="fSearch" placeholder="🔍 بحث باسم المشروع أو مدير المشروع...">
+      <select id="fDept"><option value="">كل الإدارات</option></select>
+      <select id="fStatus"><option value="">كل الحالات</option></select>
+      <select id="fPrio"><option value="">كل مستويات الأولوية</option></select>
+      <select id="fMgr"><option value="">كل مديري المشاريع</option></select>
+      <select id="fYear"><option value="">كل السنوات</option></select>
+      <button class="btn-reset" id="fReset">تصفير</button>
+    </div>
+    <table class="ptable">
+      <thead><tr>
+        <th>#</th><th>المشروع</th><th>الإدارة المالكة</th><th>مدير المشروع</th>
+        <th>البداية</th><th>النهاية</th><th>الحالة</th><th>الإنجاز</th>
+        <th>الأولوية</th><th>التكلفة (ر.س)</th>
+      </tr></thead>
+      <tbody id="regBody"></tbody>
+    </table>
+  </section>
+
+  <!-- ===== IMPROVEMENT ===== -->
+  <section class="page" id="improve">
+    <div class="sec-title">متابعة المشاريع التحسينية — الفعلي مقابل المخطط</div>
+    <div class="filters">
+      <select id="iStrat"><option value="">كل المشاريع</option><option value="1">المرتبطة بالخطة الاستراتيجية فقط</option></select>
+    </div>
+    <div id="impList"></div>
+  </section>
+
+  <!-- ===== CRITERIA ===== -->
+  <section class="page" id="criteria">
+    <div class="sec-title">معايير تصنيف الأولوية <span class="count">٧ معايير · مؤشر مرجّح من ١٠٠</span></div>
+    <div class="card">
+      <div class="hint" style="margin-bottom:12px">يُقيَّم كل مشروع على سبعة معايير (1 = منخفض، 2 = متوسط، 3 = مرتفع)، ويُحتسب مؤشر أولوية مرجّح من 100 بحسب الأوزان أدناه، ثم يُصنَّف إلى أربعة مستويات.</div>
+      <div class="crit-cards" id="critCards"></div>
+      <div class="levels" id="levelBoxes"></div>
+    </div>
+  </section>
+
+  <footer>
+    لوحة التحكم للمشاريع · مستشفى الولادة والأطفال بحفر الباطن · ٢٠ مشروعاً نشطاً<br>
+    البيانات تُغذّى من سجل المشاريع وتنعكس تلقائياً على المؤشرات والرسوم والتقارير ولوحات المتابعة · متوافقة مع التصدير إلى Excel / Google Sheets
+  </footer>
+</div>
+
+<!-- MODAL -->
+<div class="modal" id="modal"><div class="modal-box">
+  <div class="modal-head"><button class="close-x" onclick="closeModal()">✕</button>
+    <div class="mh-id" id="mId"></div><h2 id="mName"></h2><div class="mh-en" id="mEn"></div></div>
+  <div class="modal-body" id="mBody"></div>
+</div></div>
+
+<script>
+const REF=new Date("2026-06-17");
+// ===== Priority model =====
+const CRIT=[
+ {k:"ps",ar:"سلامة المرضى",w:20,d:"أثر المشروع على تقليل الأخطاء وحماية سلامة المرضى."},
+ {k:"ql",ar:"الجودة وتحسين الأداء",w:15,d:"مساهمة المشروع في رفع جودة الرعاية وكفاءة الأداء."},
+ {k:"rg",ar:"التوافق التنظيمي",w:15,d:"ارتباط المشروع بمتطلبات CBAHI / JCI / MOH."},
+ {k:"fn",ar:"التأثير المالي",w:12,d:"أثر المشروع على التكاليف والعائد على الاستثمار."},
+ {k:"wf",ar:"التأثير على القوى العاملة",w:12,d:"أثر المشروع على عبء العمل والتوظيف والتدريب."},
+ {k:"fe",ar:"الفاعلية والإنجاز المتوقع",w:13,d:"واقعية التنفيذ والنجاح ضمن المدة والموارد المتاحة."},
+ {k:"sat",ar:"رضا المستفيدين",w:13,d:"أثر المشروع على تجربة ورضا المرضى والمستفيدين."},
+];
+const LEVELS=[
+ {ar:"عالية جداً",min:82,c:"var(--purple)"},
+ {ar:"عالية",min:68,c:"var(--gold)"},
+ {ar:"متوسطة",min:54,c:"var(--emerald)"},
+ {ar:"منخفضة",min:0,c:"var(--grey-l)"},
+];
+function prioIndex(s){return Math.round(CRIT.reduce((a,c,i)=>a+(s[i]/3)*c.w,0));}
+function prioLevel(idx){return LEVELS.find(l=>idx>=l.min).ar;}
+function levelColor(ar){return (LEVELS.find(l=>l.ar===ar)||LEVELS[3]).c;}
+
+// ===== Status model =====
+const STATUS={
+ "مكتمل":{c:"var(--emerald)"},"قيد التنفيذ":{c:"var(--purple)"},
+ "لم يبدأ":{c:"var(--grey-l)"},"متوقف":{c:"var(--grey)"}
+};
+
+// ===== Projects database (14 existing + 6 new = 20) =====
+// s = [سلامة, جودة, تنظيمي, مالي, قوى عاملة, فاعلية, رضا]
+const P=[
+ {id:"QIP-01",ar:"الجولات التمريضية الاستباقية كل ساعة",en:"Proactive Hourly Rounding",dept:"جودة التمريض",mgr:"إدارة جودة التمريض",start:"2026-01-01",end:"2026-06-30",status:"قيد التنفيذ",comp:.75,cost:10000,strat:false,upd:"2026-06-12",s:[3,2,3,2,2,3,3],
+  kpi:"امتثال الجولات + رضا التواصل",bt:"الامتثال 81–89% ← ≥90% | الرضا 81–90% ← ≥90%",impact:"تواصل استباقي منظم وانخفاض أجراس النداء والشكاوى وتحسّن سلامة المريض.",risk:"نقص الكوادر وقت الذروة",notes:"قريب من المستهدف؛ يحتاج أتمتة التوثيق.",plan:.85},
+ {id:"QIP-02",ar:"نظام الإنذار المبكر EWS",en:"Early Warning Score",dept:"جودة التمريض",mgr:"صباح الحربي",start:"2026-01-01",end:"2026-12-31",status:"قيد التنفيذ",comp:.40,cost:80000,strat:true,upd:"2026-06-14",s:[3,2,3,2,2,2,1],
+  kpi:"امتثال EWS + زمن الاستجابة للتصعيد",bt:"الامتثال (Baseline) ← 90–95% | تأخر التعرف ← -30%",impact:"اكتشاف مبكر للتدهور وتقليل الإنعاش غير المخطط والوفيات.",risk:"نقص أجهزة المراقبة",notes:"مشروع سلامة حرج يحتاج تسريع.",plan:.50},
+ {id:"QIP-03",ar:"لوحة بيانات إدارة التمريض",en:"Nursing Administration Dashboard",dept:"إدارة التمريض",mgr:"إدارة التمريض",start:"2026-04-01",end:"2026-07-31",status:"قيد التنفيذ",comp:.55,cost:40000,strat:false,upd:"2026-06-10",s:[1,3,2,2,3,2,1],
+  kpi:"تقليل وقت البحث + اكتمال البيانات",bt:"وقت البحث ← -90%",impact:"قرارات أسرع وأدق وشفافية أعلى وتوفير ساعات عمل.",risk:"دقة البيانات وأمنها",notes:"ممكّن رقمي لبقية المشاريع.",plan:.55},
+ {id:"QIP-04",ar:"بطولة القابلة الرائدة",en:"Midwife Champion Program",dept:"المخاض والولادة",mgr:"وعد العنزي",start:"2025-12-01",end:"2026-02-28",status:"قيد التنفيذ",comp:.70,cost:20000,strat:false,upd:"2026-05-15",s:[2,2,2,2,2,2,2],
+  kpi:"المخاض المطوّل + الالتزام + رضا الأم",bt:"المهارات 92% | الرضا 88–94%",impact:"ولادات أكثر أماناً وتمكين القابلات كقادة.",risk:"مشاركة محدودة ومشاكل لوجستية",notes:"تجاوز الموعد؛ يحتاج تقييماً ختامياً.",plan:1.0},
+ {id:"QIP-05",ar:"رحلة المريضة الحامل",en:"Patient Journey – Pregnant Women",dept:"العيادات الخارجية",mgr:"منسق الجودة",start:"2026-01-01",end:"2026-12-31",status:"قيد التنفيذ",comp:.50,cost:15000,strat:false,upd:"2026-06-13",s:[1,2,3,2,2,2,3],
+  kpi:"وعي المريضات + الرضا + شكاوى 937",bt:"الوعي ← 80% | الرضا ← 90% | الشكاوى ← -20%",impact:"تجربة أفضل وانخفاض الشكاوى الوطنية ورحلة علاجية أوضح.",risk:"استمرار أوقات الانتظار",notes:"مرتبط بمؤشرات وطنية (937).",plan:.50},
+ {id:"QIP-06",ar:"منطقة المشي لتقليل القيصريات",en:"Walking Area to Reduce LSCS",dept:"ما قبل الولادة",mgr:"Kavitha Sreeraj",start:"2026-04-01",end:"2026-09-30",status:"قيد التنفيذ",comp:.60,cost:25000,strat:false,upd:"2026-06-09",s:[2,2,2,2,2,2,2],
+  kpi:"امتثال المشي + التثقيف + معدل LSCS",bt:"التثقيف 60%←100% ✓ | الامتثال ← >80%",impact:"حركة أكثر وتقليل القيصريات غير الضرورية.",risk:"محدودية المساحة ومخاطر السقوط",notes:"نتائج تثقيف ممتازة.",plan:.55},
+ {id:"QIP-07",ar:"الخط الساخن لأولياء الأمور 24/7",en:"PediaHotline 24/7",dept:"تنويم الأطفال",mgr:"مي الرويلي",start:"2026-01-01",end:"2026-03-31",status:"مكتمل",comp:1,cost:8000,strat:false,upd:"2026-03-31",s:[1,3,2,3,3,3,3],
+  kpi:"الأجراس + الشكاوى + رضا الأهل",bt:"الأجراس 10←5 ✓ | الشكاوى 6←2 ✓ | الرضا 60%←90% ✓",impact:"تحوّل استباقي واعتُمد كممارسة قياسية — نموذج للانتشار.",risk:"استدامة الالتزام",notes:"✅ مكتمل بنجاح.",plan:1.0},
+ {id:"QIP-08",ar:"سلامة فصل أجهزة التنفس PICU",en:"PICU Extubation Safety",dept:"العناية المركزة للأطفال",mgr:"أسمى الشمري",start:"2026-01-01",end:"2026-12-31",status:"قيد التنفيذ",comp:.30,cost:12000,strat:true,upd:"2026-05-28",s:[3,2,3,2,2,2,1],
+  kpi:"نجاح أول فصل + إعادة التنبيب",bt:"نجاح أول فصل ← ≥90%",impact:"تقليل الأذى وممارسة موحدة وإقامة أقصر بالعناية.",risk:"عدم التزام الطاقم بالـChecklist",notes:"سلامة حرجة؛ إنجاز منخفض.",plan:.50},
+ {id:"QIP-09",ar:"تعزيز الرضاعة الطبيعية الحصرية",en:"Exclusive Breastfeeding",dept:"الأطفال الأصحاء",mgr:"هديل الظفيري",start:"2026-05-01",end:"2026-10-31",status:"قيد التنفيذ",comp:.15,cost:10000,strat:true,upd:"2026-06-15",s:[3,2,3,2,2,2,2],
+  kpi:"معدل ممارسة الرضاعة الصحيحة",bt:"60% ← 90%",impact:"تحسّن صحة الرضّع والتزام بمبادرة المستشفيات صديقة الطفل.",risk:"غياب الميزانية وضعف التنسيق",notes:"بدأ حديثاً؛ أهداف ممتازة.",plan:.20},
+ {id:"QIP-10",ar:"تحسين خدمة فحص تشوهات الأجنة",en:"Fetal Anomaly Screening",dept:"الأشعة",mgr:"قسم الأشعة",start:"2026-01-01",end:"2026-09-30",status:"لم يبدأ",comp:.05,cost:150000,strat:false,upd:"2026-05-20",s:[2,3,2,2,3,1,2],
+  kpi:"ضغط العمل + زمن الانتظار + فحص القلب",bt:"الانتظار 14←5 أيام | ضغط العمل ← -30%",impact:"كشف مبكر للعيوب وتقليل التحويلات الخارجية.",risk:"بانتظار الاعتماد ومقاومة التغيير",notes:"معلّق — أولوية للحسم.",plan:.30},
+ {id:"QIP-11",ar:"تحسين كفاءة التشغيل بقسم الأشعة",en:"Radiology Operational Efficiency",dept:"الأشعة",mgr:"قسم الأشعة",start:"2026-04-01",end:"2026-09-30",status:"لم يبدأ",comp:.05,cost:60000,strat:false,upd:"2026-05-25",s:[1,3,2,2,2,1,2],
+  kpi:"زمن الانتظار + زمن التقرير + الرضا",bt:"الانتظار ← -30% | التقارير ← +40%",impact:"خدمة وتقارير أسرع ورضا أعلى.",risk:"بانتظار الاعتماد ونقص الكادر",notes:"معلّق؛ يحتاج ميزانية وجدول.",plan:.20},
+ {id:"QIP-12",ar:"تقليل جرعات الأشعة للأطفال",en:"Pediatric Radiation Dose Reduction",dept:"الأشعة",mgr:"لجنة سلامة الأشعة",start:"2026-03-25",end:"2026-09-25",status:"قيد التنفيذ",comp:.15,cost:30000,strat:false,upd:"2026-06-11",s:[3,2,3,2,2,2,1],
+  kpi:"جرعة CT + إعادة الفحص + ACR",bt:"الجرعة ← -25% | ACR ← 100%",impact:"حماية الأطفال من الإشعاع والتزام بمعايير ALARA/ACR.",risk:"عدم توافق الأجهزة القديمة",notes:"سلامة إشعاعية للأطفال.",plan:.25},
+ {id:"QIP-13",ar:"الخطة التشغيلية لإدارة التمريض 2026",en:"Nursing Operational Plan 2026",dept:"إدارة التمريض",mgr:"إدارة التمريض",start:"2026-01-01",end:"2026-12-31",status:"قيد التنفيذ",comp:.40,cost:50000,strat:true,upd:"2026-06-08",s:[2,3,3,2,3,2,1],
+  kpi:"امتثال IPSG + التوطين + الإبلاغ",bt:"IPSG ← >80% | التوطين ← 90%",impact:"بيئة تمريض أكثر أماناً وكوادر وطنية مؤهلة.",risk:"نقص الكوادر ومقاومة الإبلاغ",notes:"مظلة استراتيجية تضم 6 غايات.",plan:.50},
+ {id:"QIP-14",ar:"خطة إدارة الطاقة الاستيعابية 2026",en:"Capacity Management Plan 2026",dept:"الطاقة الاستيعابية",mgr:"مدير الطاقة الاستيعابية",start:"2026-01-01",end:"2026-12-31",status:"قيد التنفيذ",comp:.35,cost:70000,strat:true,upd:"2026-06-13",s:[1,3,2,3,2,2,2],
+  kpi:"الإشغال + ALOS + الانتظار",bt:"الإشغال ← 80–85% | ALOS ← -10%",impact:"تدفق أكفأ وتقليل الازدحام وإقامة أقصر.",risk:"عدم دقة البيانات ومقاومة التغيير",notes:"يحتاج منهجية Lean.",plan:.45},
+ // ===== المشاريع الجديدة: برنامج الولادة الآمنة وخفض القيصرية =====
+ {id:"SDP-01",ar:"فريق الإحصاء وتحليل بيانات الولادة",en:"Statistics & Delivery Data Analysis Team",dept:"إدارة الجودة وسلامة المرضى",mgr:"إحصائي الجودة وسلامة المرضى",start:"2025-01-01",end:"2025-12-31",status:"مكتمل",comp:1,cost:20000,strat:true,upd:"2026-01-15",s:[2,3,3,2,2,3,1],
+  kpi:"اكتمال البيانات + تقرير KPI الشهري + لوحة المتابعة",bt:"الاكتمال 84% ← ≥98% | التقرير الشهري 100% | لوحة أسبوعية",impact:"ممكّن أساسي لبرنامج الولادة الآمنة ومتطلب CBAHI/MOH؛ تصنيف القيصرية حسب الفئة والطبيب.",risk:"تباين توثيق الأطباء ومحدودية أدوات التحليل",notes:"✅ منجز؛ اللوحة فعّالة والتغذية الراجعة للأطباء قائمة.",plan:1.0},
+ {id:"SDP-02",ar:"الفريق متعدد التخصصات لجاهزية الولادة الطبيعية",en:"MDT for Natural Birth Readiness",dept:"التوليد والعيادات",mgr:"استشاري التوليد — قائد MDT",start:"2025-01-01",end:"2026-12-31",status:"قيد التنفيذ",comp:.90,cost:25000,strat:true,upd:"2026-06-10",s:[3,3,2,2,2,2,3],
+  kpi:"الالتحاق بالمسار + خطة الولادة + خفض القيصرية + الرضاعة",bt:"الالتحاق ≥90% | خطة فردية ≥90% | خفض القيصرية ≥20% | الرضاعة ≥80%",impact:"معالجة السبب الرئيسي للقيصرية غير الضرورية عبر التثقيف والدعم النفسي وخطة ولادة فردية.",risk:"محدودية وقت العيادة وقدرة التثقيف",notes:"تشغيل مستدام؛ الالتحاق يقترب من المستهدف.",plan:.85},
+ {id:"SDP-03",ar:"استمرارية العيادة مع استشاريين بالاسم",en:"Clinic Continuity with Named Consultants",dept:"العيادات الخارجية",mgr:"استشاري التوليد — قائد الاستمرارية",start:"2025-01-01",end:"2025-12-31",status:"مكتمل",comp:1,cost:15000,strat:true,upd:"2026-01-20",s:[2,3,2,2,2,2,3],
+  kpi:"زيارات بالاستشاري المسمّى + توثيق EMR + القرار المشترك",bt:"الزيارات ≥80% | EMR ≥95% | القرار المشترك ≥90%",impact:"معالجة تجزؤ الرعاية المؤدي للقلق والقيصرية غير الضرورية وتحسين الرضا.",risk:"مرونة الاستشاريين أثناء الإجازات",notes:"✅ منجز؛ القرار المشترك مُضمّن.",plan:1.0},
+ {id:"SDP-04",ar:"الاستشارات الافتراضية (التطبيب عن بُعد)",en:"Telemedicine Virtual Consultations",dept:"التوليد والتطبيب عن بُعد",mgr:"استشاري التوليد — قائد التطبيب عن بُعد",start:"2025-01-01",end:"2026-09-30",status:"قيد التنفيذ",comp:.85,cost:30000,strat:true,upd:"2026-06-05",s:[2,3,2,2,2,2,3],
+  kpi:"الاستشارات الافتراضية/شهر + زمن الإنجاز + التوثيق + خفض الإحالات",bt:"≥60/شهر | ≤5 أيام | توثيق ≥95% | خفض الإحالات ≥30%",impact:"تقليل الإحالات غير الضرورية ودعم القرار المشترك المبكر للحالات المعرضة للقيصرية.",risk:"جودة الاتصال وتبني المنصة",notes:"التوسعة مستمرة عبر مراكز الرعاية الأولية.",plan:.80},
+ {id:"SDP-05",ar:"لجنة مراجعة قرارات القيصرية (DRC)",en:"Decision Review Committee for CS",dept:"التوليد والجودة",mgr:"استشاري التوليد — رئيس DRC",start:"2025-01-01",end:"2025-12-31",status:"مكتمل",comp:1,cost:15000,strat:true,upd:"2026-02-10",s:[3,3,2,3,2,2,2],
+  kpi:"مراجعة القرارات + توقيع استشاريين + مشاركة الأسرة + خفض القيصرية",bt:"المراجعة 100% | توقيعان ≥95% | مشاركة الأسرة ≥90% | خفض ≥20%",impact:"معالجة التباين الإكلينيكي وضعف القرار المشترك في أعلى فئات القيصرية تأثيراً.",risk:"ضغط عمل الاستشاريين وتوقيت المراجعة",notes:"✅ منجز؛ توقيع استشاريين قوي ومشاركة الأسرة مُضمّنة.",plan:1.0},
+ {id:"SDP-06",ar:"تدقيق القيصرية الطارئة وتحليل الأسباب الجذرية (RCA)",en:"Emergency CS Audit & RCA Programme",dept:"إدارة الجودة وسلامة المرضى",mgr:"مدير الجودة وسلامة المرضى",start:"2025-01-01",end:"2026-12-31",status:"قيد التنفيذ",comp:.90,cost:18000,strat:true,upd:"2026-06-12",s:[3,3,3,2,2,2,1],
+  kpi:"تغطية RCA + الإنجاز خلال 14 يوماً + إغلاق الإجراءات + تكرار الأسباب",bt:"التغطية 100% | خلال 14 يوماً 100% | إغلاق ≥90% خلال 90 يوماً",impact:"حلقة تعلّم أساسية للبرنامج وتقليل المراضة الأمومية الشديدة؛ متوافق مع متطلبات CBAHI الأساسية للسلامة.",risk:"عبء العمل وقت الذروة وخطر ثقافة اللوم",notes:"حلقة التعلّم مستمرة؛ الإجراءات التصحيحية تُغلق في موعدها.",plan:.85},
+];
+P.forEach(p=>{p.prio=prioIndex(p.s);p.prioL=prioLevel(p.prio);});
+
+// ===== Derived flags =====
+const DAY=864e5;
+function isDelayed(p){return p.status!=="مكتمل" && REF>new Date(p.end) && p.comp<1;}
+function isDueSoon(p){const d=(new Date(p.end)-REF)/DAY;return p.comp<1 && d>=0 && d<=30;}
+function isStale(p){return p.status!=="مكتمل" && (REF-new Date(p.upd))/DAY>14;}
+function isHighRisk(p){return isDelayed(p)||isStale(p)||p.status==="لم يبدأ"||((p.prioL==="عالية جداً"||p.prioL==="عالية")&&p.comp<0.4 && p.status!=="مكتمل");}
+const fmtSAR=n=>n.toLocaleString("en-US");
+const pct=c=>Math.round(c*100);
+
+// ===== Charts registry =====
+let CH={};
+function destroy(id){if(CH[id]){CH[id].destroy();CH[id]=null;}}
+const FONTF={family:"Tajawal",size:11};
+
+// ===== HOME =====
+function renderHome(){
+  const total=P.length;
+  const done=P.filter(p=>p.status==="مكتمل").length;
+  const prog=P.filter(p=>p.status==="قيد التنفيذ").length;
+  const hold=P.filter(p=>p.status==="متوقف").length;
+  const notst=P.filter(p=>p.status==="لم يبدأ").length;
+  const delayed=P.filter(isDelayed).length;
+  const overall=Math.round(P.reduce((a,p)=>a+p.comp,0)/total*100);
+  const cost=P.reduce((a,p)=>a+p.cost,0);
+  const k=document.getElementById("homeKpis");
+  k.innerHTML=`
+   ${kc("إجمالي المشاريع",total,"مشروع","var(--purple)")}
+   ${kc("مكتملة",done,"حققت أهدافها","var(--emerald)")}
+   ${kc("قيد التنفيذ",prog,"قيد العمل","var(--purple)")}
+   ${kc("متأخرة",delayed,"تجاوزت موعدها","var(--red)")}
+   ${kc("متوقفة",hold,"On Hold","var(--grey)")}
+   ${kc("لم تبدأ",notst,"بانتظار البدء","var(--grey-l)")}
+   <div class="kpi overall big" style="--c:var(--emerald)">
+     <div class="ring" style="--p:${overall}"><i>${overall}%</i></div>
+     <div><div class="lbl">نسبة الإنجاز الإجمالية</div>
+     <div class="foot" style="margin-top:6px">التكلفة التقديرية الكلية: <b>${fmtSAR(cost)}</b> ر.س</div></div>
+   </div>`;
+  buildHomeCharts();
+  renderAlerts();
+}
+function kc(lbl,val,foot,c){return `<div class="kpi" style="--c:${c}"><div class="lbl">${lbl}</div><div class="val">${val}</div><div class="foot">${foot}</div></div>`;}
+
+function buildHomeCharts(){
+  // by dept
+  const depts=[...new Set(P.map(p=>p.dept))];
+  const dCounts=depts.map(d=>P.filter(p=>p.dept===d).length);
+  destroy("cDept");
+  CH.cDept=new Chart(document.getElementById("cDept"),{type:"bar",
+    data:{labels:depts,datasets:[{data:dCounts,backgroundColor:"#119A6C",borderRadius:5}]},
+    options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{ticks:{precision:0,font:FONTF}},y:{ticks:{font:{family:"Tajawal",size:9}}}}}});
+  // by status
+  const st=Object.keys(STATUS);
+  const stC=st.map(s=>P.filter(p=>p.status===s).length);
+  destroy("cStatus");
+  CH.cStatus=new Chart(document.getElementById("cStatus"),{type:"doughnut",
+    data:{labels:st,datasets:[{data:stC,backgroundColor:st.map(s=>cssVar(STATUS[s].c)),borderWidth:2,borderColor:"#fff"}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:"58%",plugins:{legend:{position:"bottom",labels:{font:FONTF,boxWidth:12,padding:8}}}}});
+  // by priority
+  const lv=LEVELS.map(l=>l.ar);
+  const lvC=lv.map(l=>P.filter(p=>p.prioL===l).length);
+  destroy("cPrio");
+  CH.cPrio=new Chart(document.getElementById("cPrio"),{type:"doughnut",
+    data:{labels:lv,datasets:[{data:lvC,backgroundColor:LEVELS.map(l=>cssVar(l.c)),borderWidth:2,borderColor:"#fff"}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:"58%",plugins:{legend:{position:"bottom",labels:{font:FONTF,boxWidth:12,padding:8}}}}});
+  // monthly planned vs actual
+  destroy("cMonthly");
+  CH.cMonthly=new Chart(document.getElementById("cMonthly"),{type:"line",
+    data:{labels:["يناير","فبراير","مارس","أبريل","مايو","يونيو"],
+      datasets:[
+        {label:"المخطط",data:[22,34,46,57,67,77],borderColor:"#9AA2AE",borderDash:[6,4],tension:.3,pointRadius:2,fill:false},
+        {label:"الفعلي",data:[18,28,39,48,57,64],borderColor:"#6D5BA6",backgroundColor:"rgba(109,91,166,.12)",tension:.3,pointRadius:3,fill:true}
+      ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{font:FONTF,boxWidth:14}}},
+      scales:{y:{max:100,ticks:{callback:v=>v+"%",font:FONTF}},x:{ticks:{font:FONTF}}}}});
+  // delayed
+  const dl=P.filter(isDelayed);
+  destroy("cDelayed");
+  CH.cDelayed=new Chart(document.getElementById("cDelayed"),{type:"bar",
+    data:{labels:dl.length?dl.map(p=>p.ar.slice(0,18)):["لا يوجد"],
+      datasets:[{data:dl.length?dl.map(p=>pct(p.comp)):[0],backgroundColor:"#C0504D",borderRadius:5}]},
+    options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.x+"% إنجاز"}}},
+      scales:{x:{max:100,ticks:{callback:v=>v+"%",font:FONTF}},y:{ticks:{font:{family:"Tajawal",size:9}}}}}});
+  // high risk
+  const hr=P.filter(isHighRisk);
+  destroy("cRisk");
+  CH.cRisk=new Chart(document.getElementById("cRisk"),{type:"bar",
+    data:{labels:hr.length?hr.map(p=>p.ar.slice(0,18)):["لا يوجد"],
+      datasets:[{data:hr.length?hr.map(p=>pct(p.comp)):[0],backgroundColor:"#C49A2E",borderRadius:5}]},
+    options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.x+"% إنجاز"}}},
+      scales:{x:{max:100,ticks:{callback:v=>v+"%",font:FONTF}},y:{ticks:{font:{family:"Tajawal",size:9}}}}}});
+}
+function cssVar(v){const m=v.match(/var\((.*?)\)/);return m?getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim():v;}
+
+function renderAlerts(){
+  const dl=P.filter(isDelayed),du=P.filter(isDueSoon),st=P.filter(isStale);
+  document.getElementById("nDelayed").textContent=dl.length;
+  document.getElementById("nDue").textContent=du.length;
+  document.getElementById("nStale").textContent=st.length;
+  document.getElementById("alertTotal").textContent=(dl.length+du.length+st.length)+" تنبيه";
+  const row=(p,extra)=>`<div class="alert-item" onclick="openModal('${p.id}')"><b>${p.ar}</b><br><span style="color:var(--muted)">${p.dept} · ${extra}</span></div>`;
+  document.getElementById("lDelayed").innerHTML=dl.length?dl.map(p=>row(p,`انتهى ${p.end} · إنجاز ${pct(p.comp)}%`)).join(""):'<div class="alert-empty">لا توجد مشاريع متأخرة.</div>';
+  document.getElementById("lDue").innerHTML=du.length?du.map(p=>row(p,`ينتهي ${p.end}`)).join(""):'<div class="alert-empty">لا مشاريع تنتهي قريباً.</div>';
+  document.getElementById("lStale").innerHTML=st.length?st.map(p=>row(p,`آخر تحديث ${p.upd}`)).join(""):'<div class="alert-empty">جميع المشاريع مُحدّثة.</div>';
+}
+
+// ===== REGISTER =====
+function buildFilterOptions(){
+  const set=(id,vals)=>{const el=document.getElementById(id);vals.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;el.appendChild(o);});};
+  set("fDept",[...new Set(P.map(p=>p.dept))]);
+  set("fStatus",Object.keys(STATUS));
+  set("fPrio",LEVELS.map(l=>l.ar));
+  set("fMgr",[...new Set(P.map(p=>p.mgr))]);
+  set("fYear",[...new Set(P.map(p=>p.start.slice(0,4)))].sort());
+  ["fDept","fStatus","fPrio","fMgr","fYear"].forEach(id=>document.getElementById(id).onchange=renderRegister);
+  document.getElementById("fSearch").oninput=renderRegister;
+  document.getElementById("fReset").onclick=()=>{["fDept","fStatus","fPrio","fMgr","fYear"].forEach(id=>document.getElementById(id).value="");document.getElementById("fSearch").value="";renderRegister();};
+}
+function regFiltered(){
+  const q=document.getElementById("fSearch").value.trim();
+  const fd=document.getElementById("fDept").value,fs=document.getElementById("fStatus").value,
+        fp=document.getElementById("fPrio").value,fm=document.getElementById("fMgr").value,fy=document.getElementById("fYear").value;
+  return P.filter(p=>{
+    if(fd&&p.dept!==fd)return false; if(fs&&p.status!==fs)return false;
+    if(fp&&p.prioL!==fp)return false; if(fm&&p.mgr!==fm)return false;
+    if(fy&&p.start.slice(0,4)!==fy)return false;
+    if(q&&!(p.ar.includes(q)||p.mgr.includes(q)||p.en.toLowerCase().includes(q.toLowerCase())))return false;
+    return true;
+  });
+}
+function renderRegister(){
+  const list=regFiltered();
+  document.getElementById("regCount").textContent=list.length+" مشروع";
+  const fill=c=>c>=1?"var(--emerald)":c>=.5?"var(--purple)":c>=.25?"var(--gold)":"var(--red)";
+  document.getElementById("regBody").innerHTML=list.map((p,i)=>{
+    const dl=isDelayed(p);
+    return `<tr onclick="openModal('${p.id}')">
+      <td>${i+1}</td>
+      <td><b>${p.ar}</b>${dl?' <span class="pill" style="background:var(--red-bg);color:var(--red)">متأخر</span>':''}<br><span style="color:var(--muted);font-size:.72rem">${p.id}</span></td>
+      <td>${p.dept}</td><td>${p.mgr}</td>
+      <td>${p.start}</td><td>${p.end}</td>
+      <td><span class="pill" style="background:${cssVar(STATUS[p.status].c)}22;color:${cssVar(STATUS[p.status].c)}"><span class="dot" style="background:${cssVar(STATUS[p.status].c)}"></span>${p.status}</span></td>
+      <td>${pct(p.comp)}%<span class="miniprog"><i style="width:${pct(p.comp)}%;background:${cssVar(fill(p.comp))}"></i></span></td>
+      <td><span class="lvl-badge" style="background:${cssVar(levelColor(p.prioL))}22;color:${cssVar(levelColor(p.prioL))}">${p.prioL}</span><br><span style="font-size:.68rem;color:var(--muted)">${p.prio}/100</span></td>
+      <td>${fmtSAR(p.cost)}</td>
+    </tr>`;
+  }).join("")||'<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:20px">لا توجد مشاريع مطابقة.</td></tr>';
+}
+
+// ===== IMPROVEMENT =====
+function renderImprove(){
+  const onlyStrat=document.getElementById("iStrat").value==="1";
+  const list=P.filter(p=>!onlyStrat||p.strat);
+  const fill=c=>c>=1?"var(--emerald)":c>=.5?"var(--purple)":c>=.25?"var(--gold)":"var(--red)";
+  document.getElementById("impList").innerHTML=list.map(p=>{
+    const planP=pct(p.plan), actP=pct(p.comp), gap=actP-planP;
+    const gapTxt=gap>=0?`+${gap}`:`${gap}`, gapC=gap>=0?"var(--emerald)":"var(--red)";
+    return `<div class="imp-row" onclick="openModal('${p.id}')">
+      <div><div class="imp-name">${p.ar} ${p.strat?'<span class="strat-tag">استراتيجي</span>':''}</div>
+        <div class="imp-meta">${p.dept} · مؤشر: ${p.kpi}</div></div>
+      <div><div class="pvap">الفعلي ${actP}% مقابل المخطط ${planP}% <b style="color:${gapC}">(${gapTxt}%)</b></div>
+        <div class="dualbar"><div class="plan" style="width:${planP}%"></div><div class="act" style="width:${actP}%;background:${cssVar(fill(p.comp))}"></div></div></div>
+      <div style="font-size:.78rem"><span class="pill" style="background:${cssVar(STATUS[p.status].c)}22;color:${cssVar(STATUS[p.status].c)}">${p.status}</span>
+        <div style="color:var(--muted);margin-top:4px">الهدف: ${p.bt}</div></div>
+      <div><span class="lvl-badge" style="background:${cssVar(levelColor(p.prioL))}22;color:${cssVar(levelColor(p.prioL))}">${p.prioL}</span></div>
+    </div>`;
+  }).join("");
+}
+
+// ===== CRITERIA =====
+function renderCriteria(){
+  document.getElementById("critCards").innerHTML=CRIT.map(c=>`
+    <div class="ccard"><h4>${c.ar} <span class="wt">${c.w}%</span></h4><p>${c.d}</p></div>`).join("");
+  document.getElementById("levelBoxes").innerHTML=LEVELS.map((l,i)=>{
+    const rng=i===0?`${l.min}–100`:(i===LEVELS.length-1?`أقل من ${LEVELS[i-1].min}`:`${l.min}–${LEVELS[i-1].min-1}`);
+    return `<div class="lvbox" style="background:${l.c}"><div class="lt">${l.ar}</div><div class="ld">المؤشر: ${rng}</div></div>`;
+  }).join("");
+}
+
+// ===== MODAL =====
+function openModal(id){
+  const p=P.find(x=>x.id===id); if(!p)return;
+  document.getElementById("mId").textContent=p.id+" · "+p.dept;
+  document.getElementById("mName").textContent=p.ar;
+  document.getElementById("mEn").textContent=p.en;
+  const cell=(l,v)=>`<div class="mstat"><div class="ms-l">${l}</div><div class="ms-v">${v}</div></div>`;
+  document.getElementById("mBody").innerHTML=`
+    <div class="mgrid">
+      ${cell("مدير المشروع",p.mgr)}
+      ${cell("الحالة",`<span style="color:${cssVar(STATUS[p.status].c)}">${p.status}</span>`)}
+      ${cell("نسبة الإنجاز",pct(p.comp)+"%")}
+      ${cell("البداية → النهاية",p.start+" ← "+p.end)}
+      ${cell("التكلفة التقديرية",fmtSAR(p.cost)+" ر.س")}
+      ${cell("الأولوية",`<span style="color:${cssVar(levelColor(p.prioL))}">${p.prioL} (${p.prio}/100)</span>`)}
+    </div>
+    <div class="mrow"><div class="mlabel">الأثر المتوقع</div><div class="mtext">${p.impact}</div></div>
+    <div class="mrow"><div class="mlabel">مؤشر الأداء والهدف</div><div class="mtext"><b>KPI:</b> ${p.kpi}<br>${p.bt}</div></div>
+    <div class="mrow"><div class="mlabel">المخاطر الحالية</div><div class="mtext">${p.risk}</div></div>
+    <div class="mrow"><div class="mlabel">ملاحظات المشروع</div><div class="mtext">${p.notes}</div></div>
+    <div class="mrow"><div class="mlabel">معايير تصنيف الأولوية</div>
+      <div class="crit-wrap">
+        <div class="crit-radar"><canvas id="critRadar"></canvas></div>
+        <div class="crit-list">
+          ${CRIT.map((c,i)=>critRow(c.ar,p.s[i],c.w+"%",i===6)).join("")}
+          <div class="crit-total">المؤشر المرجّح: ${p.prio}/100 — <span style="color:${cssVar(levelColor(p.prioL))}">أولوية ${p.prioL}</span></div>
+        </div>
+      </div>
+    </div>`;
+  destroy("critRadar");
+  CH.critRadar=new Chart(document.getElementById("critRadar"),{type:"radar",
+    data:{labels:CRIT.map(c=>c.ar.length>12?c.ar.slice(0,11)+"…":c.ar),
+      datasets:[{data:p.s,backgroundColor:"rgba(17,154,108,.16)",borderColor:"#119A6C",borderWidth:2,
+        pointBackgroundColor:CRIT.map((c,i)=>i===6?"#C49A2E":"#0C7A54"),pointRadius:3}]},
+    options:{responsive:true,maintainAspectRatio:false,scales:{r:{min:0,max:3,ticks:{stepSize:1,font:{family:"Tajawal",size:9},backdropColor:"transparent"},pointLabels:{font:{family:"Tajawal",size:9}},grid:{color:"#E3E6EB"},angleLines:{color:"#E3E6EB"}}},plugins:{legend:{display:false}}}});
+  document.getElementById("modal").classList.add("open");
+}
+function critRow(l,v,wt,isNew){
+  let b="";for(let i=1;i<=3;i++)b+=`<i style="background:${i<=v?(isNew?'var(--gold)':'var(--emerald)'):'var(--grey-bg)'}"></i>`;
+  return `<div class="crit-row"><span>${l} <span style="font-size:.66rem;color:var(--muted)">${wt}</span></span>
+    <span style="display:flex;align-items:center;gap:8px"><span class="cbar">${b}</span><b>${v}/3</b></span></div>`;
+}
+function closeModal(){document.getElementById("modal").classList.remove("open");destroy("critRadar");}
+document.getElementById("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
+
+// ===== Tabs =====
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+  t.classList.add("active");
+  const id=t.dataset.tab; document.getElementById(id).classList.add("active");
+  if(id==="home")buildHomeCharts();
+});
+
+// ===== Init =====
+buildFilterOptions();
+renderHome();
+renderRegister();
+renderImprove();
+renderCriteria();
+document.getElementById("iStrat").onchange=renderImprove;
+</script>
+</body>
+</html>
